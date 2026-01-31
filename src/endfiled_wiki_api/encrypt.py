@@ -5,7 +5,6 @@ import uuid
 import base64
 import struct
 import io
-import os
 import zlib
 import gzip
 from typing import Dict, Any, Optional
@@ -114,23 +113,21 @@ class DeviceFingerprintGenerator:
             if self._uuid is None:
                 self.generate_uuid()
             uuid_str = self._uuid
+        
+        
         # 1. RSA加密 (PKCS1v15填充)
-        padding_uuid_str = b"\x00\x02" + os.urandom(89) +b"\x00" + uuid_str.encode('utf-8')
-        
-        m = int.from_bytes(padding_uuid_str, byteorder="big")
-        
-        n = self.public_key.public_numbers().n
-        e = self.public_key.public_numbers().e
-        
+        encrypted_bytes = self.public_key.encrypt(
+            uuid_str.encode('utf-8'),
+            padding.PKCS1v15()
+        )
         
         # 2. 转换为十六进制字符串（确保长度为偶数）
-        c = pow(m, e, n)
-        hex_c = hex(c)[2:]
-        if len(hex_c) % 2 == 1:
-            hex_c = "0" + hex_c
+        hex_string = encrypted_bytes.hex()
+        if len(hex_string) % 2 == 1:
+            hex_string = '0' + hex_string
         
-        # 3. 对十六进制数据进行Base64编码
-        encode_bytes = bytes.fromhex(hex_c)
+        # 3. 对十六进制字符串进行Base64编码
+        encode_bytes = bytes.fromhex(hex_string)
         self._ep = base64.b64encode(encode_bytes).decode('utf-8')
         return self._ep
     
