@@ -16,7 +16,7 @@ from Crypto.Util.Padding import pad
 import requests
 import random
 
-from endfiled_wiki_api import confusion_config_path
+from . import ENCRYPT_PROTOCOL
 
 class DeviceFingerprintGenerator:
     """
@@ -42,7 +42,7 @@ class DeviceFingerprintGenerator:
         
         # 混淆配置（基于你提供的 ConfusionInfo.data 简化版）
         # 注意：实际使用时需根据完整配置调整
-        self.confusion_config_list:dict = json.loads(confusion_config_path.read_text(encoding='utf-8'))
+        self.confusion_config_list:list[dict] = ENCRYPT_PROTOCOL
         
         # 需要保存的字段
         self.smid = None
@@ -433,16 +433,13 @@ class DeviceFingerprintGenerator:
         payload = self.generate_final_payload(url,custom_data)
         
         # 设置请求头
-        headers = {
-            'Content-Type': 'application/json',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0',
-        }
+        from endfiled_wiki_api import HEADERS
         
         # 发送POST请求
         response = requests.post(
             "https://fp-it.portal101.cn/deviceprofile/v4",
             json=payload,
-            headers=headers,
+            headers=HEADERS,
             timeout=timeout
         )
         
@@ -450,5 +447,5 @@ class DeviceFingerprintGenerator:
         try:
             return response.json()
         except:
-            return {"status_code": response.status_code, "text": response.text}
+            return {"code": response.status_code, "text": response.text}
 
